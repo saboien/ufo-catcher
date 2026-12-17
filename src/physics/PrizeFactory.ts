@@ -427,22 +427,20 @@ export class PrizeFactory {
   public spawnPreset(preset: StagePreset): void {
     this.clearAll();
 
-    // Curated positions avoiding chute hole (X < -0.34 && Z > 0.03)
+    // Curated positions avoiding chute hole (X < -0.34 && Z > 0.03) and center megaBear slot
     const slots: { x: number; y: number; z: number; yaw: number }[] = [
       // Right next to chute barrier (tempting targets!)
       { x: -0.26, y: 0.09, z: 0.24, yaw: 0.4 },
       { x: -0.25, y: 0.09, z: 0.02, yaw: -0.3 },
       { x: -0.56, y: 0.09, z: -0.06, yaw: 0.2 },
-      // Center-front & right-front
-      { x: -0.06, y: 0.09, z: 0.22, yaw: -0.5 },
-      { x: 0.16, y: 0.09, z: 0.24, yaw: 0.6 },
-      { x: 0.39, y: 0.09, z: 0.22, yaw: -0.2 },
-      { x: 0.61, y: 0.09, z: 0.18, yaw: 0.5 },
+      // Front & right-front
+      { x: -0.08, y: 0.09, z: 0.24, yaw: -0.5 },
+      { x: 0.38, y: 0.09, z: 0.24, yaw: 0.6 },
+      { x: 0.60, y: 0.09, z: 0.18, yaw: 0.5 },
       // Mid row
-      { x: -0.04, y: 0.09, z: -0.01, yaw: 0.8 },
-      { x: 0.18, y: 0.09, z: -0.02, yaw: -0.7 },
-      { x: 0.41, y: 0.09, z: -0.03, yaw: 0.3 },
-      { x: 0.63, y: 0.09, z: -0.04, yaw: -0.4 },
+      { x: -0.08, y: 0.09, z: -0.02, yaw: 0.8 },
+      { x: 0.40, y: 0.09, z: -0.02, yaw: 0.3 },
+      { x: 0.62, y: 0.09, z: -0.04, yaw: -0.4 },
       // Back row
       { x: -0.62, y: 0.09, z: -0.24, yaw: 0.5 },
       { x: -0.36, y: 0.09, z: -0.25, yaw: -0.4 },
@@ -450,9 +448,8 @@ export class PrizeFactory {
       { x: 0.15, y: 0.09, z: -0.25, yaw: -0.6 },
       { x: 0.39, y: 0.09, z: -0.24, yaw: 0.1 },
       { x: 0.62, y: 0.09, z: -0.25, yaw: -0.3 },
-      // Elevated second-layer prizes for depth & pyramid feel
-      { x: 0.06, y: 0.23, z: 0.10, yaw: 0.45 },
-      { x: 0.48, y: 0.23, z: -0.12, yaw: -0.35 },
+      // Elevated second-layer prize
+      { x: 0.48, y: 0.23, z: -0.14, yaw: -0.35 },
     ];
 
     const pool = this.getPoolForPreset(preset);
@@ -461,6 +458,9 @@ export class PrizeFactory {
       const kind = pool[i % pool.length];
       this.spawnPrize(kind, slot.x, slot.y, slot.z, slot.yaw, i);
     });
+
+    // Oversized boss prize with hookable hollow tag loop
+    this.spawnPrize('megaBear', 0.14, 0.16, 0.04, 0.15, 0);
   }
 
   public refillPrizes(preset: StagePreset, count = 6): number {
@@ -469,6 +469,7 @@ export class PrizeFactory {
     if (toSpawn <= 0) return 0;
 
     const pool = this.getPoolForPreset(preset);
+    const hasMegaBear = this.prizes.some((p) => p.meta.kind === 'megaBear' && !p.wonTriggered);
     let spawned = 0;
 
     for (let i = 0; i < toSpawn; i++) {
@@ -485,7 +486,8 @@ export class PrizeFactory {
       const y = 0.34 + i * 0.045;
       const yaw = Math.random() * Math.PI * 2;
       const variant = this.nextId + i;
-      const kind = pool[variant % pool.length];
+      const spawnBoss = i === 0 && !hasMegaBear;
+      const kind: PrizeKind = spawnBoss ? 'megaBear' : pool[variant % pool.length];
       this.spawnPrize(kind, x, y, z, yaw, variant);
       spawned++;
     }
@@ -536,6 +538,9 @@ export class PrizeFactory {
       case 'snackTin':
         meta = this.buildSnackTin(id, variant, body, mesh);
         break;
+      case 'megaBear':
+        meta = this.buildMegaBear(id, body, mesh);
+        break;
     }
 
     mesh.traverse((obj) => {
@@ -569,8 +574,9 @@ export class PrizeFactory {
   }
 
   /**
-   * Attaches a physically hollow U-frame hanging loop (ペラ輪 / 大きめタグ)
-   * with a ~4.6 x 4.4 cm opening so a well-aimed claw tip can hook inside it.
+   * Attaches a large physically hollow U-frame hanging loop (ペラ輪 / 大きめタグ)
+   * with a ~5.6 x 5.2 cm opening exclusively to oversized boss prizes so a
+   * well-aimed claw tip can hook inside it and drag/lift the prize.
    */
   private attachHookTag(
     body: RAPIER.RigidBody,
@@ -580,10 +586,10 @@ export class PrizeFactory {
     baseZ: number,
     accentColor: string,
   ): void {
-    const holeW = 0.046;
-    const holeH = 0.044;
-    const barHalf = 0.0032;
-    const barHalfZ = 0.0038;
+    const holeW = 0.056;
+    const holeH = 0.052;
+    const barHalf = 0.0038;
+    const barHalfZ = 0.0042;
 
     const loopMat = new THREE.MeshPhysicalMaterial({
       color: '#f8fafc',
@@ -751,7 +757,6 @@ export class PrizeFactory {
       ),
       body,
     );
-    this.attachHookTag(body, group, 0, 0.106, -0.01, '#ff4d88');
 
     return {
       id,
@@ -835,7 +840,6 @@ export class PrizeFactory {
       ),
       body,
     );
-    this.attachHookTag(body, group, 0, 0.100, -0.01, pal.cheek);
 
     return {
       id,
@@ -870,7 +874,6 @@ export class PrizeFactory {
       body,
     );
     const colors = ['#ff3d9a', '#00d8ff', '#ffd000'];
-    this.attachHookTag(body, group, 0, h / 2 - 0.002, 0, colors[variant % colors.length]);
 
     const names = [
       '星屑のアリス フィギュア',
@@ -948,7 +951,6 @@ export class PrizeFactory {
       this.configurePrizeCollider(RAPIER.ColliderDesc.ball(r), 0.22, 0.52, 0.15),
       body,
     );
-    this.attachHookTag(body, group, 0, r - 0.002, 0, c);
 
     return {
       id,
@@ -991,7 +993,6 @@ export class PrizeFactory {
       ),
       body,
     );
-    this.attachHookTag(body, group, 0, 0.040, 0, pal.dot);
 
     return {
       id,
@@ -1038,7 +1039,6 @@ export class PrizeFactory {
       ),
       body,
     );
-    this.attachHookTag(body, group, 0, h / 2 - 0.002, 0, variant % 2 === 0 ? '#d92838' : '#1b5fd1');
 
     return {
       id,
@@ -1047,6 +1047,136 @@ export class PrizeFactory {
       rarity: '★4 SNACK',
       colorHex: variant % 2 === 0 ? '#d92838' : '#1b5fd1',
       points: 450,
+    };
+  }
+
+  private buildMegaBear(
+    id: number,
+    body: RAPIER.RigidBody,
+    group: THREE.Group,
+  ): PrizeMetadata {
+    const furColor = '#e5a93c';
+    const bellyColor = '#fff4db';
+    const cheekColor = '#ff5e8e';
+
+    const furMat = new THREE.MeshStandardMaterial({
+      color: furColor,
+      roughness: 0.9,
+      metalness: 0.02,
+      bumpMap: this.plushBumpTex,
+      bumpScale: 0.005,
+    });
+    const bellyMat = new THREE.MeshStandardMaterial({
+      color: bellyColor,
+      roughness: 0.88,
+      bumpMap: this.plushBumpTex,
+      bumpScale: 0.003,
+    });
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: createPlushFaceTexture(furColor, cheekColor),
+      roughness: 0.86,
+      bumpMap: this.plushBumpTex,
+      bumpScale: 0.003,
+    });
+
+    // Oversized plush body (~24cm wide x ~28cm tall, 0.78kg)
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.102, 24, 18), furMat);
+    torso.scale.set(1.12, 1.14, 0.96);
+    torso.position.set(0, -0.015, 0);
+    group.add(torso);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.068, 18, 14), bellyMat);
+    belly.scale.set(1.0, 1.1, 0.55);
+    belly.position.set(0, -0.02, 0.066);
+    group.add(belly);
+
+    // Big kawaii head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.080, 24, 20), faceMat);
+    head.rotation.y = -Math.PI / 2;
+    head.position.set(0, 0.112, 0.008);
+    group.add(head);
+
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), furMat);
+      ear.position.set(sx * 0.062, 0.175, 0.004);
+      group.add(ear);
+
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.055, 6, 12), furMat);
+      arm.rotation.z = sx * 0.62;
+      arm.position.set(sx * 0.098, 0.018, 0.024);
+      group.add(arm);
+
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.048, 6, 12), furMat);
+      leg.rotation.x = Math.PI / 2 - 0.3;
+      leg.position.set(sx * 0.056, -0.105, 0.056);
+      group.add(leg);
+    }
+
+    // Royal crimson ribbon bowtie
+    const bowMat = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.38 });
+    const bow = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.026, 0.022), bowMat);
+    bow.position.set(0, 0.048, 0.088);
+    group.add(bow);
+
+    // Metallic golden crown tilted slightly on left side of head
+    const crownGroup = new THREE.Group();
+    crownGroup.position.set(-0.032, 0.188, 0.01);
+    crownGroup.rotation.z = 0.22;
+    const crownMat = new THREE.MeshStandardMaterial({
+      color: '#ffd43b',
+      roughness: 0.22,
+      metalness: 0.85,
+    });
+    const crownBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.022, 0.024, 12),
+      crownMat,
+    );
+    crownGroup.add(crownBase);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      const jewel = new THREE.Mesh(
+        new THREE.SphereGeometry(0.006, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: k % 2 === 0 ? '#ff2a85' : '#00e5ff',
+          emissive: k % 2 === 0 ? '#ff2a85' : '#00e5ff',
+          emissiveIntensity: 0.6,
+        }),
+      );
+      jewel.position.set(Math.cos(a) * 0.023, 0.014, Math.sin(a) * 0.023);
+      crownGroup.add(jewel);
+    }
+    group.add(crownGroup);
+
+    // Heavy physics colliders (too wide/heavy to lift normally; must hook tag or drag!)
+    this.world.createCollider(
+      this.configurePrizeCollider(
+        RAPIER.ColliderDesc.capsule(0.045, 0.098).setTranslation(0, -0.015, 0),
+        0.56,
+        0.78,
+        0.04,
+      ),
+      body,
+    );
+    this.world.createCollider(
+      this.configurePrizeCollider(
+        RAPIER.ColliderDesc.ball(0.078).setTranslation(0, 0.112, 0.008),
+        0.22,
+        0.78,
+        0.04,
+      ),
+      body,
+    );
+
+    // Large hollow hook tag mounted exclusively on this giant boss prize
+    this.attachHookTag(body, group, 0.028, 0.182, 0.0, '#e11d48');
+
+    return {
+      id,
+      kind: 'megaBear',
+      name: '特大キングベアーぬいぐるみ',
+      rarity: '★6 MEGA',
+      colorHex: '#f59e0b',
+      points: 2000,
     };
   }
 

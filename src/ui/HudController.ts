@@ -312,6 +312,7 @@ export class HudController {
       { action: 'catchButtons', ids: map.catchButtons },
       { action: 'cameraToggleButtons', ids: map.cameraToggleButtons },
       { action: 'coinButtons', ids: map.coinButtons },
+      { action: 'refillButtons', ids: map.refillButtons },
       { action: 'resetButtons', ids: map.resetButtons },
     ];
     for (const { action, ids } of labels) {

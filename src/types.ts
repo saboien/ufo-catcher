@@ -24,7 +24,8 @@ export type PrizeKind =
   | 'figureBox'
   | 'capsule'
   | 'cushion'
-  | 'snackTin';
+  | 'snackTin'
+  | 'megaBear';
 
 export interface PrizeMetadata {
   id: number;
@@ -39,6 +40,7 @@ export interface GamepadMapping {
   catchButtons: number[];
   cameraToggleButtons: number[];
   coinButtons: number[];
+  refillButtons: number[];
   resetButtons: number[];
 }
 
@@ -62,6 +64,7 @@ export interface InputState {
   cameraToggleJustPressed: boolean;
   cameraCycleJustPressed: boolean;
   coinJustPressed: boolean;
+  refillJustPressed: boolean;
   resetJustPressed: boolean;
   fullscreenJustPressed: boolean;
   hudToggleJustPressed: boolean;

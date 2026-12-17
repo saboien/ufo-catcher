@@ -6,6 +6,7 @@ export const DEFAULT_GAMEPAD_MAPPING: GamepadMapping = {
   catchButtons: [0, 1, 2],       // PS3 □ / × / ○
   cameraToggleButtons: [3, 4, 5], // PS3 △ / L1 / R1
   coinButtons: [8],               // PS3 SELECT
+  refillButtons: [6, 7],          // PS3 L2 / R2
   resetButtons: [9],              // PS3 START
 };
 
@@ -29,6 +30,7 @@ export class InputManager {
   private prevCamToggleHeld = false;
   private prevCamCycleHeld = false;
   private prevCoinHeld = false;
+  private prevRefillHeld = false;
   private prevResetHeld = false;
   private prevFullscreenHeld = false;
   private prevHudToggleHeld = false;
@@ -81,6 +83,7 @@ export class InputManager {
           cameraToggleButtons:
             parsed.cameraToggleButtons ?? [...DEFAULT_GAMEPAD_MAPPING.cameraToggleButtons],
           coinButtons: parsed.coinButtons ?? [...DEFAULT_GAMEPAD_MAPPING.coinButtons],
+          refillButtons: parsed.refillButtons ?? [...DEFAULT_GAMEPAD_MAPPING.refillButtons],
           resetButtons: parsed.resetButtons ?? [...DEFAULT_GAMEPAD_MAPPING.resetButtons],
         };
       }
@@ -91,6 +94,7 @@ export class InputManager {
       catchButtons: [...DEFAULT_GAMEPAD_MAPPING.catchButtons],
       cameraToggleButtons: [...DEFAULT_GAMEPAD_MAPPING.cameraToggleButtons],
       coinButtons: [...DEFAULT_GAMEPAD_MAPPING.coinButtons],
+      refillButtons: [...DEFAULT_GAMEPAD_MAPPING.refillButtons],
       resetButtons: [...DEFAULT_GAMEPAD_MAPPING.resetButtons],
     };
   }
@@ -108,6 +112,7 @@ export class InputManager {
       catchButtons: [...this.mapping.catchButtons],
       cameraToggleButtons: [...this.mapping.cameraToggleButtons],
       coinButtons: [...this.mapping.coinButtons],
+      refillButtons: [...this.mapping.refillButtons],
       resetButtons: [...this.mapping.resetButtons],
     };
   }
@@ -122,6 +127,7 @@ export class InputManager {
       catchButtons: [...DEFAULT_GAMEPAD_MAPPING.catchButtons],
       cameraToggleButtons: [...DEFAULT_GAMEPAD_MAPPING.cameraToggleButtons],
       coinButtons: [...DEFAULT_GAMEPAD_MAPPING.coinButtons],
+      refillButtons: [...DEFAULT_GAMEPAD_MAPPING.refillButtons],
       resetButtons: [...DEFAULT_GAMEPAD_MAPPING.resetButtons],
     };
     this.saveMapping();
@@ -295,6 +301,7 @@ export class InputManager {
     const kbCamToggle = this.keysDown.has('KeyC');
     const kbCamCycle = this.keysDown.has('KeyV');
     const kbCoin = this.keysDown.has('KeyI');
+    const kbRefill = this.keysDown.has('KeyP');
     const kbReset = this.keysDown.has('KeyR');
     const kbFullscreen = this.keysDown.has('KeyF');
     const kbHudToggle = this.keysDown.has('KeyH');
@@ -305,6 +312,7 @@ export class InputManager {
     let gpCatch = false;
     let gpCamToggle = false;
     let gpCoin = false;
+    let gpRefill = false;
     let gpReset = false;
     let povAngleDeg: number | null = null;
 
@@ -374,6 +382,7 @@ export class InputManager {
         gpCatch = this.mapping.catchButtons.some((idx) => gp.buttons[idx]?.pressed);
         gpCamToggle = this.mapping.cameraToggleButtons.some((idx) => gp.buttons[idx]?.pressed);
         gpCoin = this.mapping.coinButtons.some((idx) => gp.buttons[idx]?.pressed);
+        gpRefill = this.mapping.refillButtons.some((idx) => gp.buttons[idx]?.pressed);
         gpReset = this.mapping.resetButtons.some((idx) => gp.buttons[idx]?.pressed);
       }
 
@@ -430,6 +439,10 @@ export class InputManager {
     this.prevCoinHeld = coinHeld;
     this.uiQueuedCoin = false;
 
+    const refillHeld = kbRefill || gpRefill;
+    const refillJustPressed = refillHeld && !this.prevRefillHeld;
+    this.prevRefillHeld = refillHeld;
+
     const resetHeld = kbReset || gpReset || this.uiQueuedReset;
     const resetJustPressed = resetHeld && !this.prevResetHeld;
     this.prevResetHeld = resetHeld;
@@ -450,6 +463,7 @@ export class InputManager {
       cameraToggleJustPressed,
       cameraCycleJustPressed,
       coinJustPressed,
+      refillJustPressed,
       resetJustPressed,
       fullscreenJustPressed,
       hudToggleJustPressed,

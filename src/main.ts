@@ -139,6 +139,12 @@ async function bootstrap(): Promise<void> {
       sound.playCoin();
       crane.addCredit(1);
     }
+    if (inputState.refillJustPressed) {
+      const added = prizes.refillPrizes(currentStagePreset, 6);
+      if (added > 0) {
+        sound.playClawClick(false);
+      }
+    }
     if (inputState.resetJustPressed) {
       prizes.spawnPreset(currentStagePreset);
     }
