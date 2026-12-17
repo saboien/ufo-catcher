@@ -100,6 +100,12 @@ async function bootstrap(): Promise<void> {
       currentStagePreset = preset;
       prizes.spawnPreset(preset);
     },
+    onRefillPrizes: () => {
+      const added = prizes.refillPrizes(currentStagePreset, 6);
+      if (added > 0) {
+        sound.playClawClick(false);
+      }
+    },
     onResetStage: () => {
       prizes.spawnPreset(currentStagePreset);
     },

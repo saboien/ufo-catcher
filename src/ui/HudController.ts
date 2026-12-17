@@ -18,6 +18,7 @@ export interface HudCallbacks {
   onControlModeChange: (mode: ControlMode) => void;
   onArmStrengthChange: (strength: ArmStrength) => void;
   onStagePresetChange: (preset: StagePreset) => void;
+  onRefillPrizes: () => void;
   onResetStage: () => void;
 }
 
@@ -37,7 +38,6 @@ export class HudController {
   private readonly bgmBtn = document.getElementById('btn-bgm')!;
   private readonly muteBtn = document.getElementById('btn-mute')!;
   private readonly hideHudBtn = document.getElementById('btn-hide-hud')!;
-  private readonly showHudBtn = document.getElementById('btn-show-hud')!;
   private readonly wonListEl = document.getElementById('won-list')!;
 
   private readonly gpModalEl = document.getElementById('modal-gamepad')!;
@@ -137,19 +137,20 @@ export class HudController {
       this.muteBtn.classList.toggle('active', next);
     });
 
-    this.hideHudBtn.addEventListener('click', () => {
-      this.setHudHidden(true);
+    document.getElementById('btn-refill-prizes')!.addEventListener('click', () => {
+      this.callbacks.onRefillPrizes();
     });
 
-    this.showHudBtn.addEventListener('click', () => {
-      this.setHudHidden(false);
+    this.hideHudBtn.addEventListener('click', () => {
+      this.toggleHudHidden();
     });
   }
 
   public setHudHidden(hidden: boolean): void {
     this.hudHidden = hidden;
     this.appEl.classList.toggle('hud-hidden', hidden);
-    this.showHudBtn.classList.toggle('hidden', !hidden);
+    this.hideHudBtn.classList.toggle('active', hidden);
+    this.hideHudBtn.title = hidden ? 'ボタン類を表示 (H)' : 'ボタン類を隠す (H)';
   }
 
   public toggleHudHidden(): void {
@@ -274,6 +275,11 @@ export class HudController {
     this.wireSegmented('seg-stage-preset', (val) =>
       this.callbacks.onStagePresetChange(val as StagePreset),
     );
+
+    document.getElementById('btn-modal-refill')!.addEventListener('click', () => {
+      this.callbacks.onRefillPrizes();
+      document.getElementById('modal-settings')!.classList.add('hidden');
+    });
 
     document.getElementById('btn-reset-stage')!.addEventListener('click', () => {
       this.callbacks.onResetStage();

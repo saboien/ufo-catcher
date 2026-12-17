@@ -10,6 +10,8 @@ export interface ActivePrize {
   wonTriggered: boolean;
 }
 
+const MAX_PRIZES = 28;
+
 const _tmpVec = new THREE.Vector3();
 const _tmpQuat = new THREE.Quaternion();
 
@@ -358,37 +360,7 @@ export class PrizeFactory {
     this.prizes.length = 0;
   }
 
-  public spawnPreset(preset: StagePreset): void {
-    this.clearAll();
-
-    // Curated positions avoiding chute hole (X < -0.34 && Z > 0.03)
-    const slots: { x: number; y: number; z: number; yaw: number }[] = [
-      // Right next to chute barrier (tempting targets!)
-      { x: -0.26, y: 0.09, z: 0.24, yaw: 0.4 },
-      { x: -0.25, y: 0.09, z: 0.02, yaw: -0.3 },
-      { x: -0.56, y: 0.09, z: -0.06, yaw: 0.2 },
-      // Center-front & right-front
-      { x: -0.06, y: 0.09, z: 0.22, yaw: -0.5 },
-      { x: 0.16, y: 0.09, z: 0.24, yaw: 0.6 },
-      { x: 0.39, y: 0.09, z: 0.22, yaw: -0.2 },
-      { x: 0.61, y: 0.09, z: 0.18, yaw: 0.5 },
-      // Mid row
-      { x: -0.04, y: 0.09, z: -0.01, yaw: 0.8 },
-      { x: 0.18, y: 0.09, z: -0.02, yaw: -0.7 },
-      { x: 0.41, y: 0.09, z: -0.03, yaw: 0.3 },
-      { x: 0.63, y: 0.09, z: -0.04, yaw: -0.4 },
-      // Back row
-      { x: -0.62, y: 0.09, z: -0.24, yaw: 0.5 },
-      { x: -0.36, y: 0.09, z: -0.25, yaw: -0.4 },
-      { x: -0.10, y: 0.09, z: -0.24, yaw: 0.2 },
-      { x: 0.15, y: 0.09, z: -0.25, yaw: -0.6 },
-      { x: 0.39, y: 0.09, z: -0.24, yaw: 0.1 },
-      { x: 0.62, y: 0.09, z: -0.25, yaw: -0.3 },
-      // Elevated second-layer prizes for depth & pyramid feel
-      { x: 0.06, y: 0.23, z: 0.10, yaw: 0.45 },
-      { x: 0.48, y: 0.23, z: -0.12, yaw: -0.35 },
-    ];
-
+  private getPoolForPreset(preset: StagePreset): PrizeKind[] {
     const mixPool: PrizeKind[] = [
       'bear',
       'figureBox',
@@ -449,13 +421,76 @@ export class PrizeFactory {
       'figureBox',
     ];
 
-    const pool =
-      preset === 'plush' ? plushPool : preset === 'box' ? boxPool : mixPool;
+    return preset === 'plush' ? plushPool : preset === 'box' ? boxPool : mixPool;
+  }
+
+  public spawnPreset(preset: StagePreset): void {
+    this.clearAll();
+
+    // Curated positions avoiding chute hole (X < -0.34 && Z > 0.03)
+    const slots: { x: number; y: number; z: number; yaw: number }[] = [
+      // Right next to chute barrier (tempting targets!)
+      { x: -0.26, y: 0.09, z: 0.24, yaw: 0.4 },
+      { x: -0.25, y: 0.09, z: 0.02, yaw: -0.3 },
+      { x: -0.56, y: 0.09, z: -0.06, yaw: 0.2 },
+      // Center-front & right-front
+      { x: -0.06, y: 0.09, z: 0.22, yaw: -0.5 },
+      { x: 0.16, y: 0.09, z: 0.24, yaw: 0.6 },
+      { x: 0.39, y: 0.09, z: 0.22, yaw: -0.2 },
+      { x: 0.61, y: 0.09, z: 0.18, yaw: 0.5 },
+      // Mid row
+      { x: -0.04, y: 0.09, z: -0.01, yaw: 0.8 },
+      { x: 0.18, y: 0.09, z: -0.02, yaw: -0.7 },
+      { x: 0.41, y: 0.09, z: -0.03, yaw: 0.3 },
+      { x: 0.63, y: 0.09, z: -0.04, yaw: -0.4 },
+      // Back row
+      { x: -0.62, y: 0.09, z: -0.24, yaw: 0.5 },
+      { x: -0.36, y: 0.09, z: -0.25, yaw: -0.4 },
+      { x: -0.10, y: 0.09, z: -0.24, yaw: 0.2 },
+      { x: 0.15, y: 0.09, z: -0.25, yaw: -0.6 },
+      { x: 0.39, y: 0.09, z: -0.24, yaw: 0.1 },
+      { x: 0.62, y: 0.09, z: -0.25, yaw: -0.3 },
+      // Elevated second-layer prizes for depth & pyramid feel
+      { x: 0.06, y: 0.23, z: 0.10, yaw: 0.45 },
+      { x: 0.48, y: 0.23, z: -0.12, yaw: -0.35 },
+    ];
+
+    const pool = this.getPoolForPreset(preset);
 
     slots.forEach((slot, i) => {
       const kind = pool[i % pool.length];
       this.spawnPrize(kind, slot.x, slot.y, slot.z, slot.yaw, i);
     });
+  }
+
+  public refillPrizes(preset: StagePreset, count = 6): number {
+    const available = Math.max(0, MAX_PRIZES - this.prizes.length);
+    const toSpawn = Math.min(count, available);
+    if (toSpawn <= 0) return 0;
+
+    const pool = this.getPoolForPreset(preset);
+    let spawned = 0;
+
+    for (let i = 0; i < toSpawn; i++) {
+      let x = 0;
+      let z = 0;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        x = -0.62 + Math.random() * 1.24;
+        z = -0.26 + Math.random() * 0.50;
+        if (!(x < -0.30 && z > 0.0)) break;
+      }
+      if (x < -0.30 && z > 0.0) {
+        x = 0.05 + Math.random() * 0.50;
+      }
+      const y = 0.34 + i * 0.045;
+      const yaw = Math.random() * Math.PI * 2;
+      const variant = this.nextId + i;
+      const kind = pool[variant % pool.length];
+      this.spawnPrize(kind, x, y, z, yaw, variant);
+      spawned++;
+    }
+
+    return spawned;
   }
 
   private spawnPrize(
@@ -531,6 +566,95 @@ export class PrizeFactory {
       .setSolverGroups(INTERACTION.PRIZE)
       .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
       .setContactForceEventThreshold(5.5);
+  }
+
+  /**
+   * Attaches a physically hollow U-frame hanging loop (ペラ輪 / 大きめタグ)
+   * with a ~4.6 x 4.4 cm opening so a well-aimed claw tip can hook inside it.
+   */
+  private attachHookTag(
+    body: RAPIER.RigidBody,
+    group: THREE.Group,
+    baseX: number,
+    baseY: number,
+    baseZ: number,
+    accentColor: string,
+  ): void {
+    const holeW = 0.046;
+    const holeH = 0.044;
+    const barHalf = 0.0032;
+    const barHalfZ = 0.0038;
+
+    const loopMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      roughness: 0.25,
+      metalness: 0.05,
+      clearcoat: 0.6,
+    });
+    const flagMat = new THREE.MeshStandardMaterial({
+      color: accentColor,
+      roughness: 0.45,
+      metalness: 0.1,
+    });
+
+    const postOffsets = [-(holeW / 2 + barHalf), holeW / 2 + barHalf];
+    for (const dx of postOffsets) {
+      const postMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(barHalf * 2, holeH, barHalfZ * 2),
+        loopMat,
+      );
+      postMesh.position.set(baseX + dx, baseY + holeH / 2, baseZ);
+      group.add(postMesh);
+
+      this.world.createCollider(
+        this.configurePrizeCollider(
+          RAPIER.ColliderDesc.cuboid(barHalf, holeH / 2, barHalfZ).setTranslation(
+            baseX + dx,
+            baseY + holeH / 2,
+            baseZ,
+          ),
+          0.0025,
+          0.48,
+          0.05,
+        ),
+        body,
+      );
+    }
+
+    // Top cross-bar leaving the interior hole physically open
+    const topW = holeW + barHalf * 4;
+    const topMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(topW, barHalf * 2, barHalfZ * 2),
+      loopMat,
+    );
+    topMesh.position.set(baseX, baseY + holeH + barHalf, baseZ);
+    group.add(topMesh);
+
+    this.world.createCollider(
+      this.configurePrizeCollider(
+        RAPIER.ColliderDesc.cuboid(topW / 2, barHalf, barHalfZ).setTranslation(
+          baseX,
+          baseY + holeH + barHalf,
+          baseZ,
+        ),
+        0.0025,
+        0.48,
+        0.05,
+      ),
+      body,
+    );
+
+    // Small decorative colored price/prize flag on outer side (does not block hole)
+    const flagMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.020, 0.018, 0.0025),
+      flagMat,
+    );
+    flagMesh.position.set(
+      baseX + holeW / 2 + barHalf * 2 + 0.010,
+      baseY + holeH * 0.58,
+      baseZ,
+    );
+    group.add(flagMesh);
   }
 
   private buildBear(
@@ -627,6 +751,7 @@ export class PrizeFactory {
       ),
       body,
     );
+    this.attachHookTag(body, group, 0, 0.106, -0.01, '#ff4d88');
 
     return {
       id,
@@ -710,6 +835,7 @@ export class PrizeFactory {
       ),
       body,
     );
+    this.attachHookTag(body, group, 0, 0.100, -0.01, pal.cheek);
 
     return {
       id,
@@ -743,13 +869,14 @@ export class PrizeFactory {
       ),
       body,
     );
+    const colors = ['#ff3d9a', '#00d8ff', '#ffd000'];
+    this.attachHookTag(body, group, 0, h / 2 - 0.002, 0, colors[variant % colors.length]);
 
     const names = [
       '星屑のアリス フィギュア',
       '蒼穹のナイト フィギュア',
       'サイバーネコ 限定フィギュア',
     ];
-    const colors = ['#ff3d9a', '#00d8ff', '#ffd000'];
 
     return {
       id,
@@ -821,6 +948,7 @@ export class PrizeFactory {
       this.configurePrizeCollider(RAPIER.ColliderDesc.ball(r), 0.22, 0.52, 0.15),
       body,
     );
+    this.attachHookTag(body, group, 0, r - 0.002, 0, c);
 
     return {
       id,
@@ -863,6 +991,7 @@ export class PrizeFactory {
       ),
       body,
     );
+    this.attachHookTag(body, group, 0, 0.040, 0, pal.dot);
 
     return {
       id,
@@ -909,6 +1038,7 @@ export class PrizeFactory {
       ),
       body,
     );
+    this.attachHookTag(body, group, 0, h / 2 - 0.002, 0, variant % 2 === 0 ? '#d92838' : '#1b5fd1');
 
     return {
       id,

@@ -98,10 +98,10 @@ function createBackMirrorDecalTexture(): THREE.CanvasTexture {
     ctx.fillRect(x - 24, 0, 48, 512);
   }
 
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.font = 'bold 40px sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.font = 'bold 44px "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('GET YOUR PRIZE!', 256, 250);
+  ctx.fillText('くれーんげーむ', 256, 250);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

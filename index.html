@@ -39,6 +39,9 @@
         </div>
 
         <div class="hud-right">
+          <button id="btn-refill-prizes" class="icon-btn" type="button" title="景品を補充する">
+            📦 <span class="btn-text">補充</span>
+          </button>
           <button id="btn-fullscreen-mode" class="icon-btn" type="button" title="全画面モード切替 (F)">
             ⛶ <span class="btn-text">全画面</span>
           </button>
@@ -57,10 +60,6 @@
           <button id="btn-hide-hud" class="icon-btn" type="button" title="ボタン類を隠す (H)">👁️</button>
         </div>
       </header>
-
-      <button id="btn-show-hud" class="hud-restore-btn hidden" type="button" title="ボタン類を表示 (H)">
-        👁️
-      </button>
 
       <!-- Numeric Arcade Timer -->
       <div class="hud-timer-wrap">
@@ -246,8 +245,11 @@
             </div>
 
             <div class="modal-footer-actions">
-              <button id="btn-reset-stage" class="btn-primary" type="button">
-                🔄 景品を補充・リセットする
+              <button id="btn-modal-refill" class="btn-primary" type="button">
+                📦 景品を補充する (追加)
+              </button>
+              <button id="btn-reset-stage" class="btn-secondary" type="button">
+                🔄 最初からリセット
               </button>
             </div>
           </div>
