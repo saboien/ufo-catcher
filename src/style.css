@@ -743,3 +743,37 @@ body {
 #app.full-machine-mode .hud-top:hover {
   opacity: 1;
 }
+
+/* Hidden HUD Mode */
+#app.hud-hidden .hud-top,
+#app.hud-hidden .hud-timer-wrap,
+#app.hud-hidden #desktop-hints,
+#app.hud-hidden #touch-deck {
+  display: none !important;
+}
+
+.hud-restore-btn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 20, 36, 0.65);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.38;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+  z-index: 30;
+}
+
+.hud-restore-btn:hover,
+.hud-restore-btn:active {
+  opacity: 1;
+}

@@ -64,6 +64,7 @@ export interface InputState {
   coinJustPressed: boolean;
   resetJustPressed: boolean;
   fullscreenJustPressed: boolean;
+  hudToggleJustPressed: boolean;
   gamepadConnected: boolean;
   gamepadName: string;
 }

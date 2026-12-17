@@ -113,11 +113,14 @@ async function bootstrap(): Promise<void> {
     cameraRig.setAspect(w, h);
   };
   window.addEventListener('resize', handleResize);
+  window.addEventListener('pointerdown', () => sound.unlock(), { once: true, passive: true });
   handleResize();
   applyFullMachineMode(true);
 
   hud.hideLoading();
 
+  let liftingPrizeActive = false;
+  let carriedLostTimer = 0;
   let lastTime = performance.now();
   const animate = (now: number) => {
     requestAnimationFrame(animate);
@@ -146,6 +149,9 @@ async function bootstrap(): Promise<void> {
     if (inputState.fullscreenJustPressed) {
       toggleBrowserFullscreen();
     }
+    if (inputState.hudToggleJustPressed) {
+      hud.toggleHudHidden();
+    }
 
     crane.updateInput(inputState, frameDt);
 
@@ -158,6 +164,29 @@ async function bootstrap(): Promise<void> {
 
     craneMesh.sync(crane);
     prizes.updateAndCheckWins();
+
+    // Dynamic BGM mood: shift to excited fever track while carrying a lifted prize
+    if (telemetry.phase === 'LIFTING' || telemetry.phase === 'RETURNING') {
+      const carrying = prizes.hasCarriedPrize(crane.headBody.translation());
+      if (carrying) {
+        carriedLostTimer = 0;
+        if (!liftingPrizeActive) {
+          liftingPrizeActive = true;
+          sound.setBgmMood('excited', true);
+        }
+      } else if (liftingPrizeActive) {
+        carriedLostTimer += frameDt;
+        if (carriedLostTimer >= 0.14) {
+          liftingPrizeActive = false;
+          carriedLostTimer = 0;
+          sound.setBgmMood('normal', true);
+        }
+      }
+    } else if (liftingPrizeActive) {
+      liftingPrizeActive = false;
+      carriedLostTimer = 0;
+      sound.setBgmMood('normal', false);
+    }
     cabinet.update(
       frameDt,
       now / 1000,

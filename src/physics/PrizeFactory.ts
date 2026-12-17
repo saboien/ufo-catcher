@@ -944,6 +944,22 @@ export class PrizeFactory {
     }
   }
 
+  public hasCarriedPrize(headPos: { x: number; y: number; z: number }): boolean {
+    if (headPos.y <= 0.36) return false;
+    for (const p of this.prizes) {
+      if (p.wonTriggered) continue;
+      const pos = p.body.translation();
+      if (pos.y <= 0.165) continue;
+      const dy = headPos.y - pos.y;
+      if (dy < 0.05 || dy > 0.30) continue;
+      const distXZ = Math.hypot(pos.x - headPos.x, pos.z - headPos.z);
+      if (distXZ < 0.145) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public getRemainingCount(): number {
     return this.prizes.length;
   }

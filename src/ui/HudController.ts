@@ -36,6 +36,8 @@ export class HudController {
   private readonly appEl = document.getElementById('app')!;
   private readonly bgmBtn = document.getElementById('btn-bgm')!;
   private readonly muteBtn = document.getElementById('btn-mute')!;
+  private readonly hideHudBtn = document.getElementById('btn-hide-hud')!;
+  private readonly showHudBtn = document.getElementById('btn-show-hud')!;
   private readonly wonListEl = document.getElementById('won-list')!;
 
   private readonly gpModalEl = document.getElementById('modal-gamepad')!;
@@ -49,6 +51,7 @@ export class HudController {
   private wonPrizes: PrizeMetadata[] = [];
   private winToastTimer: number | null = null;
   private touchVisible = false;
+  private hudHidden = false;
   private activeRemapAction: RemapAction | null = null;
 
   constructor(
@@ -65,6 +68,7 @@ export class HudController {
     const isTouch =
       window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 820;
     this.setTouchDeckVisible(isTouch);
+    this.bgmBtn.classList.toggle('active', this.sound.isBgmEnabled());
   }
 
   public hideLoading(): void {
@@ -132,6 +136,24 @@ export class HudController {
       this.muteBtn.textContent = next ? '🔇' : '🔊';
       this.muteBtn.classList.toggle('active', next);
     });
+
+    this.hideHudBtn.addEventListener('click', () => {
+      this.setHudHidden(true);
+    });
+
+    this.showHudBtn.addEventListener('click', () => {
+      this.setHudHidden(false);
+    });
+  }
+
+  public setHudHidden(hidden: boolean): void {
+    this.hudHidden = hidden;
+    this.appEl.classList.toggle('hud-hidden', hidden);
+    this.showHudBtn.classList.toggle('hidden', !hidden);
+  }
+
+  public toggleHudHidden(): void {
+    this.setHudHidden(!this.hudHidden);
   }
 
   private setupVirtualStick(): void {

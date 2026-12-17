@@ -31,6 +31,7 @@ export class InputManager {
   private prevCoinHeld = false;
   private prevResetHeld = false;
   private prevFullscreenHeld = false;
+  private prevHudToggleHeld = false;
 
   // Virtual touch / UI button states
   private touchMoveX = 0;
@@ -296,6 +297,7 @@ export class InputManager {
     const kbCoin = this.keysDown.has('KeyI');
     const kbReset = this.keysDown.has('KeyR');
     const kbFullscreen = this.keysDown.has('KeyF');
+    const kbHudToggle = this.keysDown.has('KeyH');
 
     // 2. PS3 Arcade Controller / Gamepad
     let gpX = 0;
@@ -436,6 +438,9 @@ export class InputManager {
     const fullscreenJustPressed = kbFullscreen && !this.prevFullscreenHeld;
     this.prevFullscreenHeld = kbFullscreen;
 
+    const hudToggleJustPressed = kbHudToggle && !this.prevHudToggleHeld;
+    this.prevHudToggleHeld = kbHudToggle;
+
     return {
       moveX,
       moveZ,
@@ -447,6 +452,7 @@ export class InputManager {
       coinJustPressed,
       resetJustPressed,
       fullscreenJustPressed,
+      hudToggleJustPressed,
       gamepadConnected: Boolean(gp),
       gamepadName: this.activeGamepadName,
     };
