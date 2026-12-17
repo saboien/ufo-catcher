@@ -451,7 +451,7 @@ export class CranePhysics {
         const headY = this.headBody.translation().y;
         const headVelY = this.headBody.linvel().y;
         if (
-          this.phaseTimer > 0.30 &&
+          this.phaseTimer > 0.14 &&
           headY - this.anchorY > 0.042 &&
           headVelY > -0.05
         ) {

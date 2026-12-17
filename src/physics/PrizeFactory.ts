@@ -10,7 +10,7 @@ export interface ActivePrize {
   wonTriggered: boolean;
 }
 
-const MAX_PRIZES = 28;
+const MAX_PRIZES = 80;
 
 const _tmpVec = new THREE.Vector3();
 const _tmpQuat = new THREE.Quaternion();
@@ -337,6 +337,10 @@ export class PrizeFactory {
   private readonly world: RAPIER.World;
   private readonly scene: THREE.Scene;
   private readonly plushBumpTex: THREE.CanvasTexture;
+  private readonly plushFaceCache = new Map<string, THREE.CanvasTexture>();
+  private readonly cushionTexCache = new Map<string, THREE.CanvasTexture>();
+  private readonly figureBoxMatCache = new Map<number, THREE.MeshStandardMaterial[]>();
+  private readonly snackTinTexCache = new Map<number, THREE.CanvasTexture>();
   private readonly prizes: ActivePrize[] = [];
   private nextId = 1;
   private onPrizeWon?: (meta: PrizeMetadata) => void;
@@ -350,6 +354,46 @@ export class PrizeFactory {
     this.scene = scene;
     this.onPrizeWon = onPrizeWon;
     this.plushBumpTex = createPlushBumpTexture();
+  }
+
+  private getPlushFaceTexture(baseColor: string, cheekColor: string): THREE.CanvasTexture {
+    const key = `${baseColor}|${cheekColor}`;
+    let tex = this.plushFaceCache.get(key);
+    if (!tex) {
+      tex = createPlushFaceTexture(baseColor, cheekColor);
+      this.plushFaceCache.set(key, tex);
+    }
+    return tex;
+  }
+
+  private getCushionTexture(bg: string, stripe: string): THREE.CanvasTexture {
+    const key = `${bg}|${stripe}`;
+    let tex = this.cushionTexCache.get(key);
+    if (!tex) {
+      tex = createCushionTexture(bg, stripe);
+      this.cushionTexCache.set(key, tex);
+    }
+    return tex;
+  }
+
+  private getFigureBoxMaterials(variant: number): THREE.MeshStandardMaterial[] {
+    const key = variant % 3;
+    let mats = this.figureBoxMatCache.get(key);
+    if (!mats) {
+      mats = createFigureBoxMaterials(key);
+      this.figureBoxMatCache.set(key, mats);
+    }
+    return mats;
+  }
+
+  private getSnackTinTexture(variant: number): THREE.CanvasTexture {
+    const key = variant % 2;
+    let tex = this.snackTinTexCache.get(key);
+    if (!tex) {
+      tex = createSnackTinTexture(key);
+      this.snackTinTexCache.set(key, tex);
+    }
+    return tex;
   }
 
   public clearAll(): void {
@@ -483,7 +527,20 @@ export class PrizeFactory {
       if (x < -0.30 && z > 0.0) {
         x = 0.05 + Math.random() * 0.50;
       }
-      const y = 0.34 + i * 0.045;
+
+      // Drop cleanly above the highest nearby prize so refills stack into a mountain
+      let localTopY = 0;
+      for (const existing of this.prizes) {
+        if (existing.wonTriggered) continue;
+        const ep = existing.body.translation();
+        if (Math.hypot(ep.x - x, ep.z - z) < 0.20) {
+          localTopY = Math.max(localTopY, ep.y);
+        }
+      }
+      const y = Math.min(
+        CABINET_CONFIG.craneHomeY - 0.12,
+        Math.max(0.32, localTopY + 0.14 + (i % 2) * 0.03),
+      );
       const yaw = Math.random() * Math.PI * 2;
       const variant = this.nextId + i;
       const spawnBoss = i === 0 && !hasMegaBear;
@@ -690,7 +747,7 @@ export class PrizeFactory {
       bumpScale: 0.003,
     });
     const faceMat = new THREE.MeshStandardMaterial({
-      map: createPlushFaceTexture(pal.fur, pal.cheek),
+      map: this.getPlushFaceTexture(pal.fur, pal.cheek),
       roughness: 0.88,
       bumpMap: this.plushBumpTex,
       bumpScale: 0.003,
@@ -787,7 +844,7 @@ export class PrizeFactory {
       bumpScale: 0.004,
     });
     const faceMat = new THREE.MeshStandardMaterial({
-      map: createPlushFaceTexture(pal.fur, pal.cheek),
+      map: this.getPlushFaceTexture(pal.fur, pal.cheek),
       roughness: 0.88,
       bumpMap: this.plushBumpTex,
       bumpScale: 0.003,
@@ -860,7 +917,7 @@ export class PrizeFactory {
     const w = 0.105;
     const h = 0.145;
     const d = 0.078;
-    const mats = createFigureBoxMaterials(variant);
+    const mats = this.getFigureBoxMaterials(variant);
     const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
     group.add(box);
 
@@ -974,7 +1031,7 @@ export class PrizeFactory {
         : { bg: '#dcf4ff', dot: '#5ec8f2', name: 'もちもちソーダクッション' };
 
     const mat = new THREE.MeshStandardMaterial({
-      map: createCushionTexture(pal.bg, pal.dot),
+      map: this.getCushionTexture(pal.bg, pal.dot),
       roughness: 0.85,
       bumpMap: this.plushBumpTex,
       bumpScale: 0.002,
@@ -1014,7 +1071,7 @@ export class PrizeFactory {
     const h = 0.115;
 
     const labelMat = new THREE.MeshStandardMaterial({
-      map: createSnackTinTexture(variant),
+      map: this.getSnackTinTexture(variant),
       roughness: 0.26,
       metalness: 0.55,
     });
@@ -1073,7 +1130,7 @@ export class PrizeFactory {
       bumpScale: 0.003,
     });
     const faceMat = new THREE.MeshStandardMaterial({
-      map: createPlushFaceTexture(furColor, cheekColor),
+      map: this.getPlushFaceTexture(furColor, cheekColor),
       roughness: 0.86,
       bumpMap: this.plushBumpTex,
       bumpScale: 0.003,
